@@ -35,15 +35,15 @@ public class ControladorRelatorio {
     @PreAuthorize("hasAnyRole('ADMIN_REDE','MERCHANT_OWNER')")
     ResponseEntity<byte[]> gerarInadimplencias(
             @AuthenticationPrincipal Usuario usuario,
-            @RequestParam(required = false)
+            @RequestParam(name = "dataInicioRegistro", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-            LocalDate dataInicio, @RequestParam(required = false)
+            LocalDate dataInicioRegistro, @RequestParam(name = "dataFimRegistro", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-            LocalDate dataFim,
+            LocalDate dataFimRegistro,
             @RequestParam(required = false) UUID idComercio,
             @RequestParam(required = false) StatusDivida status) {
         assinaturas.exigirRelatorio(usuario);
-        byte[] pdf = servico.gerar(usuario, dataInicio, dataFim, idComercio, status);
+        byte[] pdf = servico.gerar(usuario, dataInicioRegistro, dataFimRegistro, idComercio, status);
         String nome = "relatorio-inadimplencias-" + LocalDate.now(ZoneId.of("America/Sao_Paulo")) + ".pdf";
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + nome + "\"")

@@ -38,6 +38,14 @@ public final class DtosInadimplencia {
             @DecimalMin("0.0") BigDecimal taxaJuros) {
     }
 
+    public record SolicitacaoAtualizacaoDivida(
+            @NotNull UUID idComercio,
+            @NotNull @Valid SolicitacaoCliente cliente,
+            @NotNull @DecimalMin("0.01") BigDecimal valorDivida,
+            @NotNull @PastOrPresent LocalDate dataDivida,
+            String descricao) {
+    }
+
     public record ResumoCliente(
             UUID id,
             String nomeCompleto,

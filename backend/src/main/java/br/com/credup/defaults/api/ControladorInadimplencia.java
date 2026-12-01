@@ -24,6 +24,7 @@ import br.com.credup.defaults.api.DtosInadimplencia.DetalhesCliente;
 import br.com.credup.defaults.api.DtosInadimplencia.RespostaDivida;
 import br.com.credup.defaults.api.DtosInadimplencia.SolicitacaoBuscaRede;
 import br.com.credup.defaults.api.DtosInadimplencia.SolicitacaoCriacaoDivida;
+import br.com.credup.defaults.api.DtosInadimplencia.SolicitacaoAtualizacaoDivida;
 import br.com.credup.defaults.application.ServicoInadimplencia;
 import br.com.credup.identity.domain.Usuario;
 import br.com.credup.shared.domain.StatusDivida;
@@ -43,6 +44,15 @@ public class ControladorInadimplencia {
     ResponseEntity<RespostaDivida> create(@AuthenticationPrincipal Usuario user,
                                         @Valid @RequestBody SolicitacaoCriacaoDivida request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(user, request));
+    }
+
+    @PatchMapping("/debts/{id}")
+    @PreAuthorize("hasAnyRole('MERCHANT_OWNER', 'MERCHANT_STAFF')")
+    RespostaDivida update(
+            @AuthenticationPrincipal Usuario user,
+            @PathVariable UUID id,
+            @Valid @RequestBody SolicitacaoAtualizacaoDivida request) {
+        return service.update(user, id, request);
     }
 
     @GetMapping("/defaults")

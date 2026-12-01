@@ -8,6 +8,7 @@ import {
 import type {
   Assinatura,
   CobrancaPix,
+  DetalhesClienteInadimplente,
   StatusCobrancaPix,
   Divida,
   Funcionario,
@@ -84,6 +85,7 @@ export function PaginaPainel({ sessao, onSessaoChange, onLogout }: {
   const admin = sessao.perfilAcesso === 'ADMIN_REDE'
   const owner = sessao.perfilAcesso === 'MERCHANT_OWNER'
   const staff = sessao.perfilAcesso === 'MERCHANT_STAFF'
+  const [dividaEmEdicao, setDividaEmEdicao] = useState<Divida | null>(null);
   const hasApprovedCommerce = commerces.some(
     commerce => commerce.status === 'APPROVED'
   )
@@ -294,6 +296,46 @@ export function PaginaPainel({ sessao, onSessaoChange, onLogout }: {
     } catch (erro) { showError(erro) }
   }
 
+  async function salvarDivida(event: FormEvent<HTMLFormElement>) {
+    if (!dividaEmEdicao) {
+      await createDivida(event)
+      return
+    }
+
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const valorDivida = obterValorMoeda(form.get('valorDivida'))
+    if (valorDivida <= 0) {
+      showAlert('Informe um valor de dívida maior que zero.', 'alerta')
+      return
+    }
+
+    try {
+      await api(`/debts/${dividaEmEdicao.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          idComercio: form.get('idComercio'),
+          cliente: {
+            nome: form.get('nome'),
+            apelido: form.get('apelido'),
+            cpf: somenteDigitos(form.get('cpf')) || null,
+            telefone: somenteDigitos(form.get('telefone')),
+            residencia: form.get('residencia')
+          },
+          valorDivida,
+          dataDivida: form.get('dataDivida'),
+          descricao: form.get('descricao')
+        })
+      })
+      showAlert('Dívida atualizada.', 'sucesso')
+      setDividaEmEdicao(null)
+      loadDividas(query)
+      setSecao('defaults')
+    } catch (erro) {
+      showError(erro)
+    }
+  }
+
   async function settle(id: string) {
     try {
       await api(`/debts/${id}/settle`, { method: 'PATCH' })
@@ -430,7 +472,7 @@ export function PaginaPainel({ sessao, onSessaoChange, onLogout }: {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const params = new URLSearchParams()
-    for (const field of ['dataInicio', 'dataFim', 'idComercio', 'status']) {
+    for (const field of ['dataInicioRegistro', 'dataFimRegistro', 'idComercio', 'status']) {
       const value = String(form.get(field) ?? '')
       if (value) params.set(field, value)
     }
@@ -457,6 +499,23 @@ export function PaginaPainel({ sessao, onSessaoChange, onLogout }: {
     })
   }
 
+  async function abrirEdicao(divida: Divida) {
+    try {
+      const cliente = await api<DetalhesClienteInadimplente>(`/clients/${divida.cliente.id}`)
+      setDividaEmEdicao({
+        ...divida,
+        cliente: {
+          ...divida.cliente,
+          telefone: cliente.telefone,
+          residencia: cliente.residencia
+        }
+      })
+      setSecao('nova-divida')
+    } catch (erro) {
+      showError(erro)
+    }
+  }
+
   const filteredSubscriptions = subscriptions
     .filter(item => subscriptionStatus === 'TODAS' || item.status === subscriptionStatus)
     .filter(item => `${item.nomeComerciante} ${item.email}`
@@ -471,14 +530,12 @@ export function PaginaPainel({ sessao, onSessaoChange, onLogout }: {
       assinatura={subscription}
       secao={section}
       quantidadeRecuperacoes={resetRequests.length}
-      dadosVisiveis={privacyVisible}
       administrador={admin}
       dono={owner}
       funcionario={staff}
       barraLateralRecolhida={sidebarCollapsed}
       alternarBarraLateral={() => setBarraLateralRecolhida(atual => !atual)}
       abrirSecao={openSecao}
-      alternarPrivacidade={() => setPrivacyVisible(!privacyVisible)}
       sair={onLogout}
     />
     <main className="painel">
@@ -493,7 +550,7 @@ export function PaginaPainel({ sessao, onSessaoChange, onLogout }: {
         dono={owner}
         funcionario={staff}
         abrirSecao={openSecao}
-        alternarPrivacidade={() => setPrivacyVisible(!privacyVisible)}
+        alternarPrivacidade={() => setPrivacyVisible(atual => !atual)}
         sair={onLogout}
       />
 
@@ -528,6 +585,7 @@ export function PaginaPainel({ sessao, onSessaoChange, onLogout }: {
         dividas={debts}
         busca={query}
         dadosVisiveis={privacyVisible}
+        alternarPrivacidade={() => setPrivacyVisible(atual => !atual)}
         gestor={owner}
         operador={staff}
         alterarBusca={setQuery}
@@ -541,13 +599,21 @@ export function PaginaPainel({ sessao, onSessaoChange, onLogout }: {
           loadDividas(busca)
         }}
         darBaixa={settle}
-        abrirCadastro={() => openSecao('nova-divida')}
+        abrirCadastro={() => {
+          setDividaEmEdicao(null)
+          openSecao('nova-divida')
+        }}
+        abrirEdicao={abrirEdicao}
       />}
 
       {section === 'nova-divida' && (owner || staff) && <SecaoNovaDivida
         comercios={commerces}
-        cadastrar={createDivida}
-        cancelar={() => openSecao('defaults')}
+        salvar={salvarDivida}
+        dividaEmEdicao={dividaEmEdicao}
+        cancelar={() => {
+          setDividaEmEdicao(null)
+          openSecao('defaults')
+        }}
       />}
 
       {section === 'relatorios' && !staff && <SecaoRelatorios

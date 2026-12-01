@@ -44,8 +44,8 @@ export function SecaoRelatorios({ comercios, assinatura, administrador, gerar, g
         <button type="button" role="tab" aria-selected={guia === 'visualizar'} className={guia === 'visualizar' ? 'ativo' : ''} disabled={!urlPdf} onClick={() => setGuia('visualizar')}>2. Visualizar</button>
       </div>
       {guia === 'gerar' && <section className="painel-conteudo"><form ref={formulario} className="filtros-relatorio" onSubmit={gerar}>
-        <CampoFlutuante label="Data inicial da dívida"><input name="dataInicio" type="date" min="2000-01-01" max={dataAtual()} placeholder=" " required /></CampoFlutuante>
-        <CampoFlutuante label="Data final da dívida"><input name="dataFim" type="date" min="2000-01-01" max={dataAtual()} placeholder=" " required /></CampoFlutuante>
+        <CampoFlutuante label="Data inicial do registro"><input name="dataInicioRegistro" type="date" min="2000-01-01" max={dataAtual()} placeholder=" " required /></CampoFlutuante>
+        <CampoFlutuante label="Data final do registro"><input name="dataFimRegistro" type="date" min="2000-01-01" max={dataAtual()} placeholder=" " required /></CampoFlutuante>
         <CampoFlutuante label="Comércio"><select name="idComercio" defaultValue=""><option value="">Todos os comércios da rede</option>{comercios.filter(comercio => administrador || comercio.status === 'APPROVED').map(comercio => <option key={comercio.id} value={comercio.id}>{comercio.nomeComercio}</option>)}</select></CampoFlutuante>
         <CampoFlutuante label="Situação"><select name="status" defaultValue=""><option value="">Todas</option>{Object.entries(ROTULOS_STATUS_DIVIDA).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></CampoFlutuante>
         <div className="acoes-formulario"><button disabled={gerando}>{gerando ? 'Gerando…' : 'Gerar relatório'}</button><button type="button" className="botao-secundario" onClick={cancelar}>Cancelar</button></div>
