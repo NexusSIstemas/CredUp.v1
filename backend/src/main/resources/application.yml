@@ -1,11 +1,6 @@
 spring:
   application:
     name: credup
-  rabbitmq:
-    host: ${RABBITMQ_HOST:localhost}
-    port: ${RABBITMQ_PORT:5672}
-    username: ${RABBITMQ_USERNAME:credup}
-    password: ${RABBITMQ_PASSWORD:credup}
     listener:
       simple:
         acknowledge-mode: auto
