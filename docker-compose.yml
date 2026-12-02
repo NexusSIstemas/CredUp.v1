@@ -5,7 +5,7 @@ services:
     environment:
       POSTGRES_DB: credup
       POSTGRES_USER: credup
-      POSTGRES_PASSWORD: credup
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:-credup}
     ports:
       - "5433:5432"
     volumes:
@@ -21,7 +21,7 @@ services:
     environment:
       DATABASE_URL: jdbc:postgresql://postgres:5432/credup
       DATABASE_USER: credup
-      DATABASE_PASSWORD: credup
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-credup}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: "5672"
       RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-credup}
@@ -53,7 +53,6 @@ services:
 
   rabbitmq:
     image: rabbitmq:4-management-alpine
-    profiles: ["whatsapp"]
     restart: unless-stopped
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-credup}
