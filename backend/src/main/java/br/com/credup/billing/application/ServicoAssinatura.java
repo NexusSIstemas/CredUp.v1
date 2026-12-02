@@ -28,20 +28,28 @@ public class ServicoAssinatura {
     private final RepositorioPagamentoAssinatura pagamentos;
     private final RepositorioPlanoComercial planos;
     private final RepositorioRegistroAuditoria auditoria;
+    private final Optional<ServicoNotificacaoWhatsApp> notificacoesWhatsApp;
 
     public ServicoAssinatura(
             RepositorioAssinatura assinaturas,
             RepositorioPagamentoAssinatura pagamentos,
             RepositorioPlanoComercial planos,
-            RepositorioRegistroAuditoria auditoria) {
+            RepositorioRegistroAuditoria auditoria,
+            Optional<ServicoNotificacaoWhatsApp> notificacoesWhatsApp) {
         this.assinaturas = assinaturas;
         this.pagamentos = pagamentos;
         this.planos = planos;
         this.auditoria = auditoria;
+        this.notificacoesWhatsApp = notificacoesWhatsApp;
     }
 
     @Transactional
     public void criarPara(Comerciante comerciante) {
+        criarPara(comerciante, comerciante.getEmail(), null);
+    }
+
+    @Transactional
+    public void criarPara(Comerciante comerciante, String emailAcesso, String senhaAcesso) {
         if (assinaturas.findByComercianteId(comerciante.getId()).isPresent()) {
             return;
         }
@@ -50,6 +58,8 @@ public class ServicoAssinatura {
         assinatura.setPlano(planoEssencial());
         assinatura.setStatus(StatusAssinatura.AGUARDANDO_APROVACAO);
         assinaturas.save(assinatura);
+        notificacoesWhatsApp.ifPresent(servico ->
+                servico.enviarBoasVindasPara(assinatura, emailAcesso, senhaAcesso));
     }
 
     @Transactional
@@ -59,6 +69,7 @@ public class ServicoAssinatura {
             return;
         }
         assinatura.setStatus(StatusAssinatura.AGUARDANDO_PAGAMENTO);
+        notificacoesWhatsApp.ifPresent(servico -> servico.enviarAvisoPagamentoInicial(assinatura));
     }
 
     @Transactional

@@ -67,6 +67,19 @@ O administrador inicial é criado na primeira inicialização:
 Defina `ADMIN_EMAIL`, `ADMIN_PASSWORD` e um `JWT_SECRET` seguro em um arquivo `.env`
 antes de usar fora do ambiente local. Há um modelo em `.env.example`.
 
+### WhatsApp com Evolution Go e RabbitMQ
+
+O envio de notificações usa RabbitMQ para filas persistentes, retentativas e de
+falhas. A configuração local já inclui o broker; para iniciar a integração:
+
+```bash
+docker compose --profile whatsapp up --build
+```
+
+Defina `EVOLUTION_GO_ENABLED=true`, a URL da API, o token da instância
+`credup` e `RABBITMQ_PASSWORD` no arquivo `.env`. A interface do RabbitMQ fica
+disponível localmente em http://localhost:15672.
+
 ## Desenvolvimento sem Docker
 
 Use Java 17, Maven 3.9+, Node.js 22+ e PostgreSQL 17+.

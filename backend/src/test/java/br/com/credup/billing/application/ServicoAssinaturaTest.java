@@ -101,7 +101,8 @@ class ServicoAssinaturaTest {
                         repositorio,
                         mock(br.com.credup.billing.repository.RepositorioPagamentoAssinatura.class),
                         mock(br.com.credup.billing.repository.RepositorioPlanoComercial.class),
-                        auditoria),
+                        auditoria,
+                        Optional.empty()),
                 comerciante,
                 assinatura);
     }

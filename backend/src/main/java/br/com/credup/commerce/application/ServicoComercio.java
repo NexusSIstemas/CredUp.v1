@@ -7,6 +7,7 @@ import br.com.credup.commerce.repository.RepositorioSolicitacaoComercio;
 import br.com.credup.defaults.repository.RepositorioDivida;
 import br.com.credup.audit.application.ServicoAuditoria;
 import br.com.credup.billing.application.ServicoAssinatura;
+import br.com.credup.billing.application.ServicoNotificacaoWhatsApp;
 import br.com.credup.identity.domain.*;
 import br.com.credup.shared.domain.*;
 import br.com.credup.shared.exception.ExcecaoApi;
@@ -14,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
+import java.util.Optional;
 
 @Service
 public class ServicoComercio {
@@ -22,17 +24,20 @@ public class ServicoComercio {
     private final RepositorioDivida dividas;
     private final ServicoAuditoria auditoria;
     private final ServicoAssinatura assinaturas;
+    private final Optional<ServicoNotificacaoWhatsApp> notificacoesWhatsApp;
 
     public ServicoComercio(RepositorioComercio commerces,
             RepositorioSolicitacaoComercio solicitacoes,
             RepositorioDivida dividas,
             ServicoAuditoria auditoria,
-            ServicoAssinatura assinaturas) {
+            ServicoAssinatura assinaturas,
+            Optional<ServicoNotificacaoWhatsApp> notificacoesWhatsApp) {
         this.commerces = commerces;
         this.solicitacoes = solicitacoes;
         this.dividas = dividas;
         this.auditoria = auditoria;
         this.assinaturas = assinaturas;
+        this.notificacoesWhatsApp = notificacoesWhatsApp;
     }
 
     @Transactional
@@ -54,6 +59,8 @@ public class ServicoComercio {
         solicitacao.setEndereco(address);
         solicitacao.setComerciante(merchant);
         solicitacoes.save(solicitacao);
+        notificacoesWhatsApp.ifPresent(servico ->
+                servico.notificarAdministradorNovoComercio(solicitacao));
         auditoria.registrar(current, "SOLICITAR_CADASTRO_COMERCIO",
                 "SolicitacaoComercio", solicitacao.getId(), solicitacao.getNomeComercio(),
                 "Enviou uma solicitação de cadastro de comércio para aprovação");
