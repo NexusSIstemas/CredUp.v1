@@ -1,6 +1,16 @@
 spring:
   application:
     name: credup
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:credup}
+    password: ${RABBITMQ_PASSWORD:credup}
+    listener:
+      simple:
+        acknowledge-mode: auto
+        prefetch: 1
+        default-requeue-rejected: false
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/credup}
     username: ${DATABASE_USER:credup}
@@ -14,6 +24,11 @@ spring:
         format_sql: true
   flyway:
     enabled: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:credup}
+    password: ${RABBITMQ_PASSWORD:credup}
 server:
   port: ${PORT:8080}
 app:
@@ -24,6 +39,7 @@ app:
     refresh-cookie-secure: ${JWT_REFRESH_COOKIE_SECURE:false}
   cors:
     allowed-origin: ${CORS_ALLOWED_ORIGIN:http://localhost:5173}
+  link-sistema: ${LINK_SISTEMA:https://credup.vps12252.panel.icontainer.website/}
   pix:
     mercado-pago:
       ambiente: ${MERCADO_PAGO_AMBIENTE:sandbox}
@@ -31,3 +47,10 @@ app:
       expiracao-segundos: ${MERCADO_PAGO_PIX_EXPIRACAO_SEGUNDOS:3600}
       api-url: ${MERCADO_PAGO_API_URL:https://api.mercadopago.com}
       webhook-secret: ${MERCADO_PAGO_WEBHOOK_SECRET:}
+  whatsapp:
+    evolution-go:
+      enabled: ${EVOLUTION_GO_ENABLED:false}
+      api-url: ${EVOLUTION_GO_API_URL:http://localhost:4000}
+      instance-token: ${EVOLUTION_GO_INSTANCE_TOKEN:}
+      admin-phone: ${EVOLUTION_GO_ADMIN_PHONE:}
+      send-path: ${EVOLUTION_GO_SEND_PATH:/send/text}

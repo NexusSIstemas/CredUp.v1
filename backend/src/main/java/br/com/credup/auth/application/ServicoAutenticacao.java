@@ -72,7 +72,7 @@ public class ServicoAutenticacao {
         merchant.setDateBirth(request.dataNascimento());
         merchant.setPerfilAcesso(PerfilAcesso.MERCHANT_OWNER);
         merchants.save(merchant);
-        assinaturas.criarPara(merchant);
+        assinaturas.criarPara(merchant, merchant.getEmail(), request.senha());
         return criarSessao(merchant);
     }
 

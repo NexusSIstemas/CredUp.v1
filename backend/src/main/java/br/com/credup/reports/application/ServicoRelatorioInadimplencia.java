@@ -43,19 +43,14 @@ public class ServicoRelatorioInadimplencia {
     }
 
     @Transactional
-    public byte[] gerar(
-            Usuario usuario,
-            LocalDate dataInicio,
-            LocalDate dataFim,
-            UUID idComercio,
-            StatusDivida status) {
+    public byte[] gerar( Usuario usuario, LocalDate dataInicioRegistro, LocalDate dataFimRegistro, UUID idComercio, StatusDivida status) {
         servicoComercio.exigirComercioAprovadoParaConsulta(usuario);
-        validarPeriodo(dataInicio, dataFim);
+        validarPeriodo(dataInicioRegistro, dataFimRegistro);
         validarAcessoAoComercioSelecionado(usuario, idComercio);
         UUID comercioFiltro = idComercio;
         List<Divida> resultado = consultar(
-                dataInicio,
-                dataFim,
+                dataInicioRegistro,
+                dataFimRegistro,
                 comercioFiltro,
                 status);
         List<LinhaRelatorio> linhas = resultado.stream().map(this::mapear).toList();
@@ -66,7 +61,7 @@ public class ServicoRelatorioInadimplencia {
         Context contexto = new Context(new Locale("pt", "BR"));
         contexto.setVariable("geradoEm", DATA_HORA.format(LocalDateTime.now(ZoneId.of("America/Sao_Paulo"))));
         contexto.setVariable("geradoPor", usuario.getFullname());
-        contexto.setVariable("periodo", formatarPeriodo(dataInicio, dataFim));
+        contexto.setVariable("periodo", formatarPeriodo(dataInicioRegistro, dataFimRegistro));
         contexto.setVariable("statusFiltro", status == null ? "Todos" : rotuloStatus(status));
         contexto.setVariable(
                 "comercioFiltro",
@@ -78,7 +73,7 @@ public class ServicoRelatorioInadimplencia {
         String html = templates.process("relatorio-inadimplencias", contexto);
         byte[] pdf = renderizar(html);
         String detalhes = "Gerou relatório de inadimplências; período: "
-                + formatarPeriodo(dataInicio, dataFim)
+                + formatarPeriodo(dataInicioRegistro, dataFimRegistro)
                 + "; status: " + (status == null ? "todos" : status)
                 + "; quantidade: " + linhas.size();
         auditoria.save(RegistroAuditoria.of(usuario, "GERAR_RELATORIO_INADIMPLENCIAS",
@@ -99,21 +94,26 @@ public class ServicoRelatorioInadimplencia {
     }
 
     private List<Divida> consultar(
-            LocalDate dataInicio,
-            LocalDate dataFim,
+            LocalDate dataInicioRegistro,
+            LocalDate dataFimRegistro,
             UUID idComercio,
             StatusDivida status) {
         Specification<Divida> especificacao = (root, query, cb) -> {
             List<Predicate> filtros = new ArrayList<>();
             if (idComercio != null)
                 filtros.add(cb.equal(root.get("commerce").get("id"), idComercio));
-            if (dataInicio != null)
-                filtros.add(cb.greaterThanOrEqualTo(root.get("dateValue"), dataInicio));
-            if (dataFim != null)
-                filtros.add(cb.lessThanOrEqualTo(root.get("dateValue"), dataFim));
+            ZoneId zonaBrasil = ZoneId.of("America/Sao_Paulo");
+            if (dataInicioRegistro != null) {
+                Instant inicioDoDia = dataInicioRegistro.atStartOfDay(zonaBrasil).toInstant();
+                filtros.add(cb.greaterThanOrEqualTo(root.get("createdAt"), inicioDoDia));
+            }
+            if (dataFimRegistro != null) {
+                Instant inicioDiaSeguinte = dataFimRegistro.plusDays(1).atStartOfDay(zonaBrasil).toInstant();
+                filtros.add(cb.lessThan(root.get("createdAt"), inicioDiaSeguinte));
+            }
             if (status != null)
                 filtros.add(cb.equal(root.get("status"), status));
-            query.orderBy(cb.desc(root.get("dateValue")), cb.asc(root.get("client").get("name")));
+            query.orderBy(cb.desc(root.get("dateValue")), cb.asc(root.get("client").get("fullname")));
             return cb.and(filtros.toArray(Predicate[]::new));
         };
         return dividas.findAll(especificacao);
@@ -148,10 +148,10 @@ public class ServicoRelatorioInadimplencia {
         if (inicio == null || fim == null)
             throw new ExcecaoApi(
                     HttpStatus.BAD_REQUEST,
-                    "Informe a data inicial e a data final do relatório");
+                    "Informe a data inicial e a data final do registro");
         if (inicio.isAfter(fim))
             throw new ExcecaoApi(HttpStatus.BAD_REQUEST,
-                    "A data inicial não pode ser posterior à data final");
+                    "A data inicial do registro não pode ser posterior à data final do registro");
     }
 
     private String formatarPeriodo(LocalDate inicio, LocalDate fim) {
@@ -168,7 +168,18 @@ public class ServicoRelatorioInadimplencia {
     }
 
     private String mascararCpf(String cpf) {
-        return cpf.substring(0, 3) + ".***.***-" + cpf.substring(9);
+        if (cpf == null || cpf.isBlank()) {
+            return "Não informado";
+        }
+
+        String somenteDigitos = cpf.replaceAll("\\D", "");
+        if (somenteDigitos.length() != 11) {
+            return "Não informado";
+        }
+
+        return somenteDigitos.substring(0, 3)
+                + ".***.***-"
+                + somenteDigitos.substring(9);
     }
 
     private String rotuloStatus(StatusDivida status) {

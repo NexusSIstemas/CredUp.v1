@@ -68,6 +68,58 @@ public class ServicoInadimplencia {
         return map(debt, current);
     }
 
+    @Transactional
+    public RespostaDivida update(
+            Usuario current,
+            UUID id,
+            SolicitacaoAtualizacaoDivida request) {
+        assinaturas.exigirAcessoOperacional(current);
+        var debt = debts.findById(id)
+                .orElseThrow(() -> new ExcecaoApi(HttpStatus.NOT_FOUND, "Dívida não encontrada"));
+        commerceService.requireAccess(current, debt.getComercio());
+
+        var commerce = commerceService.get(request.idComercio());
+        commerceService.requireAccess(current, commerce);
+        if (commerce.getStatus() != StatusComercio.APPROVED) {
+            throw new ExcecaoApi(HttpStatus.UNPROCESSABLE_ENTITY, "O comércio precisa estar aprovado");
+        }
+
+        if (debt.getStatus() == StatusDivida.PAID || debt.getStatus() == StatusDivida.CANCELED) {
+            throw new ExcecaoApi(HttpStatus.CONFLICT, "Uma dívida encerrada não pode ser editada");
+        }
+        if (request.dataDivida().isBefore(LocalDate.of(2000, 1, 1))) {
+            throw new ExcecaoApi(HttpStatus.UNPROCESSABLE_ENTITY,
+                    "A data da dívida deve ser a partir de 01/01/2000");
+        }
+
+        atualizarCliente(debt.getClient(), request.cliente());
+        debt.setComercio(commerce);
+        debt.setDividaValue(request.valorDivida());
+        debt.setDateValue(request.dataDivida());
+        debt.setDescription(request.descricao());
+        auditLogs.save(RegistroAuditoria.of(current, "EDITAR_DIVIDA", "Divida", debt.getId(),
+                debt.getClient().getFullname(),
+                "Atualizou os dados da dívida e do cliente no comércio "
+                        + commerce.getComercioName()));
+        return map(debt, current);
+    }
+
+    private void atualizarCliente(ClienteInadimplente client, SolicitacaoCliente request) {
+        String cpf = normalizeCpf(request.cpf());
+        if (cpf != null && !cpf.equals(client.getCpf())) {
+            clients.findByCpf(cpf)
+                    .filter(existing -> !existing.getId().equals(client.getId()))
+                    .ifPresent(existing -> {
+                        throw new ExcecaoApi(HttpStatus.CONFLICT, "CPF já pertence a outro cliente");
+                    });
+            client.setCpf(cpf);
+        }
+        client.setFullname(request.nome().trim());
+        client.setNickname(normalizeNickname(request.apelido()));
+        client.setTelephone(request.telefone());
+        client.setResidence(request.residencia());
+    }
+
     private ClienteInadimplente createClient(
             SolicitacaoCliente request,
             String cpf) {

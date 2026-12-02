@@ -22,6 +22,10 @@ services:
       DATABASE_URL: jdbc:postgresql://postgres:5432/credup
       DATABASE_USER: credup
       DATABASE_PASSWORD: credup
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-credup}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-change-this-before-production}
       JWT_SECRET: ${JWT_SECRET:-local-development-secret-change-before-production-123}
       JWT_EXPIRATION_MINUTES: ${JWT_EXPIRATION_MINUTES:-15}
       JWT_REFRESH_EXPIRATION_HOURS: ${JWT_REFRESH_EXPIRATION_HOURS:-720}
@@ -32,11 +36,79 @@ services:
       MERCADO_PAGO_ACCESS_TOKEN: ${MERCADO_PAGO_ACCESS_TOKEN:-}
       MERCADO_PAGO_API_URL: ${MERCADO_PAGO_API_URL:-https://api.mercadopago.com}
       MERCADO_PAGO_WEBHOOK_SECRET: ${MERCADO_PAGO_WEBHOOK_SECRET:-}
+      LINK_SISTEMA: ${LINK_SISTEMA:-https://credup.vps12252.panel.icontainer.website/}
+      EVOLUTION_GO_ENABLED: ${EVOLUTION_GO_ENABLED:-false}
+      EVOLUTION_GO_API_URL: ${EVOLUTION_GO_API_URL:-http://evolution-go:4000}
+      EVOLUTION_GO_INSTANCE_TOKEN: ${EVOLUTION_GO_INSTANCE_TOKEN:-}
+      EVOLUTION_GO_ADMIN_PHONE: ${EVOLUTION_GO_ADMIN_PHONE:-}
+      EVOLUTION_GO_SEND_PATH: ${EVOLUTION_GO_SEND_PATH:-/send/text}
       CORS_ALLOWED_ORIGIN: http://localhost:5173
     ports:
       - "8080:8080"
     depends_on:
       postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    profiles: ["whatsapp"]
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-credup}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-change-this-before-production}
+    ports:
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  evolution-postgres:
+    image: postgres:17-alpine
+    profiles: ["whatsapp"]
+    environment:
+      POSTGRES_DB: evolution
+      POSTGRES_USER: evolution
+      POSTGRES_PASSWORD: ${EVOLUTION_GO_DATABASE_PASSWORD:-change-this-before-starting-evolution}
+    volumes:
+      - evolution_postgres_data:/var/lib/postgresql/data
+      - ./infra/evolution-go/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evolution -d evolution"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  evolution-go:
+    image: evoapicloud/evolution-go:0.7.3
+    profiles: ["whatsapp"]
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      SERVER_PORT: 4000
+      CLIENT_NAME: credup
+      GLOBAL_API_KEY: ${EVOLUTION_GO_API_KEY:-}
+      POSTGRES_AUTH_DB: postgresql://evolution:${EVOLUTION_GO_DATABASE_PASSWORD:-change-this-before-starting-evolution}@evolution-postgres:5432/evogo_auth?sslmode=disable
+      POSTGRES_USERS_DB: postgresql://evolution:${EVOLUTION_GO_DATABASE_PASSWORD:-change-this-before-starting-evolution}@evolution-postgres:5432/evogo_users?sslmode=disable
+      DATABASE_SAVE_MESSAGES: "false"
+      WADEBUG: INFO
+      LOGTYPE: console
+      WEBHOOK_FILES: "true"
+      CONNECT_ON_STARTUP: "false"
+      OS_NAME: CredUp
+      EVENT_IGNORE_STATUS: "true"
+      QRCODE_MAX_COUNT: 5
+    volumes:
+      - evolution_go_data:/app/dbdata
+      - evolution_go_logs:/app/logs
+    depends_on:
+      evolution-postgres:
         condition: service_healthy
 
   frontend:
@@ -51,3 +123,7 @@ services:
 
 volumes:
   postgres_data:
+  rabbitmq_data:
+  evolution_postgres_data:
+  evolution_go_data:
+  evolution_go_logs:

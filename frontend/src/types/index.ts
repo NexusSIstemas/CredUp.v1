@@ -135,14 +135,29 @@ export interface Divida {
     nomeCompleto: string
     apelido: string
     cpfMascarado: string | null
+    telefone?: string | null
+    residencia?: string | null
   }
   idComercio: string
   nomeComercio: string
   valorDivida: number
   dataDivida: string
   dataCadastro: string
+  descricao: string | null
+  possuiJuros: boolean
+  taxaJuros: number | null
   status: StatusDivida
   podeDarBaixa: boolean
+}
+
+export interface DetalhesClienteInadimplente {
+  id: string
+  nomeCompleto: string
+  apelido: string
+  cpfMascarado: string | null
+  telefone: string | null
+  residencia: string | null
+  descricao: string | null
 }
 
 export interface Pagina<T> {
