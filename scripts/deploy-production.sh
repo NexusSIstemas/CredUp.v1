@@ -24,9 +24,11 @@ cd "$PROJECT_DIR"
 docker compose \
   --env-file "$ENV_FILE" \
   -f "$COMPOSE_FILE" \
+  --profile whatsapp \
   up -d --build --remove-orphans
 
 docker compose \
   --env-file "$ENV_FILE" \
   -f "$COMPOSE_FILE" \
+  --profile whatsapp \
   ps
