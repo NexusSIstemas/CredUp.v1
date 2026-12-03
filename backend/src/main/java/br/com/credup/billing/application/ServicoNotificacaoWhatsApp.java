@@ -8,6 +8,7 @@ import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.MediaType;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
@@ -75,10 +76,8 @@ public class ServicoNotificacaoWhatsApp {
     }
 
     public void enviarBoasVindasPara(Assinatura assinatura, String emailAcesso, String senhaAcesso) {
-        if (notificacoes.existsByAssinaturaIdAndTipoAndStatus(
-                assinatura.getId(),
-                TipoNotificacaoWhatsApp.BOAS_VINDAS,
-                StatusNotificacaoWhatsApp.ENVIADA)) {
+        if (notificacoes.existsByAssinaturaIdAndTipo(
+                assinatura.getId(), TipoNotificacaoWhatsApp.BOAS_VINDAS)) {
             return;
         }
         String credenciais = "";
@@ -160,10 +159,9 @@ public class ServicoNotificacaoWhatsApp {
             LocalDate dataReferencia,
             String mensagem) {
         if (dataReferencia == null
-                ? notificacoes.existsByAssinaturaIdAndTipoAndStatus(
-                        assinatura.getId(), tipo, StatusNotificacaoWhatsApp.ENVIADA)
-                : notificacoes.existsByAssinaturaIdAndTipoAndDataReferenciaAndStatus(
-                        assinatura.getId(), tipo, dataReferencia, StatusNotificacaoWhatsApp.ENVIADA)) {
+                ? notificacoes.existsByAssinaturaIdAndTipo(assinatura.getId(), tipo)
+                : notificacoes.existsByAssinaturaIdAndTipoAndDataReferencia(
+                        assinatura.getId(), tipo, dataReferencia)) {
             return;
         }
 
@@ -189,7 +187,9 @@ public class ServicoNotificacaoWhatsApp {
     @Transactional
     public void processarEnvio(MensagemWhatsappPendente mensagemPendente) {
         var notificacao = notificacoes.findById(mensagemPendente.notificacaoId()).orElse(null);
-        if (notificacao == null || notificacao.getStatus() == StatusNotificacaoWhatsApp.ENVIADA) {
+        if (notificacao == null
+                || notificacao.getStatus() == StatusNotificacaoWhatsApp.ENVIADA
+                || notificacao.getStatus() == StatusNotificacaoWhatsApp.FALHA) {
             return;
         }
         try {
@@ -203,7 +203,12 @@ public class ServicoNotificacaoWhatsApp {
             notificacao.setEnviadoEm(Instant.now());
             notificacao.setErro(null);
         } catch (RestClientResponseException ex) {
-            reagendar(notificacao, mensagemPendente, "Evolution Go respondeu com HTTP " + ex.getStatusCode().value());
+            String erro = "Evolution Go respondeu com HTTP " + ex.getStatusCode().value();
+            if (erroTemporario(ex.getStatusCode())) {
+                reagendar(notificacao, mensagemPendente, erro);
+            } else {
+                falhar(notificacao, mensagemPendente, erro);
+            }
         } catch (RuntimeException ex) {
             reagendar(notificacao, mensagemPendente, "Não foi possível comunicar com o Evolution Go");
         }
@@ -219,6 +224,10 @@ public class ServicoNotificacaoWhatsApp {
                     .body(Map.of("number", mensagem.numero(), "text", mensagem.texto()))
                     .retrieve()
                     .toBodilessEntity();
+        } catch (RestClientResponseException ex) {
+            if (erroTemporario(ex.getStatusCode())) {
+                reagendar(mensagem);
+            }
         } catch (RuntimeException ex) {
             reagendar(mensagem);
         }
@@ -247,17 +256,32 @@ public class ServicoNotificacaoWhatsApp {
             String erro) {
         notificacao.setErro(erro);
         if (mensagemPendente.tentativa() >= 4) {
-            notificacao.setStatus(StatusNotificacaoWhatsApp.FALHA);
-            rabbitTemplate.convertAndSend(
-                    ConfiguracaoFilaWhatsapp.EXCHANGE,
-                    ConfiguracaoFilaWhatsapp.ROTA_FALHA,
-                    mensagemPendente);
+            falhar(notificacao, mensagemPendente, erro);
             return;
         }
+        notificacao.setStatus(StatusNotificacaoWhatsApp.RETENTANDO);
         rabbitTemplate.convertAndSend(
                 ConfiguracaoFilaWhatsapp.EXCHANGE_RETRY,
                 ConfiguracaoFilaWhatsapp.ROTA_RETRY,
                 mensagemPendente.proximaTentativa());
+    }
+
+    private void falhar(
+            NotificacaoWhatsAppAssinatura notificacao,
+            MensagemWhatsappPendente mensagemPendente,
+            String erro) {
+        notificacao.setStatus(StatusNotificacaoWhatsApp.FALHA);
+        notificacao.setErro(erro);
+        rabbitTemplate.convertAndSend(
+                ConfiguracaoFilaWhatsapp.EXCHANGE,
+                ConfiguracaoFilaWhatsapp.ROTA_FALHA,
+                mensagemPendente);
+    }
+
+    private boolean erroTemporario(HttpStatusCode status) {
+        return status.value() == 408
+                || status.value() == 429
+                || status.is5xxServerError();
     }
 
     private void publicar(MensagemWhatsappPendente mensagemPendente) {
