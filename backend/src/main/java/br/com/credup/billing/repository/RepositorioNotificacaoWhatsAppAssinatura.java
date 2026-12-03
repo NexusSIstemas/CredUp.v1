@@ -16,9 +16,18 @@ public interface RepositorioNotificacaoWhatsAppAssinatura
             TipoNotificacaoWhatsApp tipo,
             br.com.credup.billing.domain.StatusNotificacaoWhatsApp status);
 
+    boolean existsByAssinaturaIdAndTipo(
+            UUID assinaturaId,
+            TipoNotificacaoWhatsApp tipo);
+
     boolean existsByAssinaturaIdAndTipoAndDataReferenciaAndStatus(
             UUID assinaturaId,
             TipoNotificacaoWhatsApp tipo,
             LocalDate dataReferencia,
             br.com.credup.billing.domain.StatusNotificacaoWhatsApp status);
+
+    boolean existsByAssinaturaIdAndTipoAndDataReferencia(
+            UUID assinaturaId,
+            TipoNotificacaoWhatsApp tipo,
+            LocalDate dataReferencia);
 }
