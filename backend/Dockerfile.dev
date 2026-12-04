@@ -1,0 +1,14 @@
+FROM maven:3.9.9-eclipse-temurin-17
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends inotify-tools \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace
+
+COPY scripts/iniciar-desenvolvimento.sh /usr/local/bin/iniciar-desenvolvimento
+RUN chmod +x /usr/local/bin/iniciar-desenvolvimento
+
+EXPOSE 8080
+
+ENTRYPOINT ["/usr/local/bin/iniciar-desenvolvimento"]
