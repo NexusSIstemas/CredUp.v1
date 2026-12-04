@@ -41,7 +41,10 @@ export function SecaoComercios({
         <div className="grade-comercios">{comercios.map(comercio => <article className="cartao-mercado" key={comercio.id}>
           <div className="icone-mercado">{comercio.nomeComercio[0]}</div>
           <div className="informacoes-mercado"><strong>{comercio.nomeComercio}</strong><small className={!dadosVisiveis ? 'oculto' : ''}>{dadosVisiveis ? mascararCnpj(comercio.cnpj) : '**.***.***/****-**'}</small></div>
-          <span className={`indicador ${CLASSES_STATUS_COMERCIO[comercio.status]}`}>{ROTULOS_STATUS_COMERCIO[comercio.status]}</span>
+          <div className="status-mercado">
+            {administrador && <span className={`indicador ${comercio.gestorAtivo ? 'aprovado' : 'rejeitado'}`}>Gestor {comercio.gestorAtivo ? 'ativo' : 'inativo'}</span>}
+            <span className={`indicador ${CLASSES_STATUS_COMERCIO[comercio.status]}`}>{ROTULOS_STATUS_COMERCIO[comercio.status]}</span>
+          </div>
           {administrador && comercio.status === 'PENDING' && <div className="acoes-mercado"><button className="pequeno" onClick={() => avaliar(comercio.id, 'APPROVED')}>Aprovar</button><button className="pequeno perigo" onClick={() => avaliar(comercio.id, 'REJECTED')}>Reprovar</button></div>}
           {administrador && <div className="acoes-mercado"><button className="pequeno perigo" onClick={() => excluirContaGestor(comercio)}>Excluir gestor e dados</button></div>}
           {gestor && acessoOperacional && <div className="acoes-mercado"><button className="pequeno" onClick={() => editar(comercio)}>Editar dados</button><button className="pequeno perigo" onClick={() => excluir(comercio)}>Excluir</button></div>}

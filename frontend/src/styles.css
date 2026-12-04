@@ -305,6 +305,7 @@ td { padding:.9rem .75rem; border-bottom:1px solid #f0f2f1; font-size:.9rem; }
 .icone-mercado { display:grid; place-items:center; width:42px; height:42px; border-radius:11px; color:#fff; background:linear-gradient(145deg,#27865f,#155c3e); font-weight:800; }
 .informacoes-mercado { display:grid; gap:.25rem; }
 .informacoes-mercado small { color:#7d8a83; }
+.status-mercado { grid-column:3; display:grid; justify-items:end; gap:.35rem; }
 .acoes-mercado { grid-column:1/-1; display:flex; justify-content:flex-end; padding-top:.7rem; border-top:1px solid #edf0ee; }
 .painel-formulario { max-width:900px; }
 .formulario-divida button { justify-self:start; min-width:180px; }
