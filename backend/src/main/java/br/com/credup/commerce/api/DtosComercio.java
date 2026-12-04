@@ -1,5 +1,6 @@
 package br.com.credup.commerce.api;
 
+import br.com.credup.billing.domain.StatusAssinatura;
 import br.com.credup.shared.domain.StatusComercio;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -37,7 +38,7 @@ public final class DtosComercio {
             SolicitacaoEndereco endereco,
             UUID idComerciante,
             StatusComercio status,
-            boolean gestorAtivo) {
+            StatusAssinatura statusAssinatura) {
     }
 
     public record SolicitacaoRevisao(

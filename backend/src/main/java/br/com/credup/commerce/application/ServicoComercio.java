@@ -8,6 +8,7 @@ import br.com.credup.defaults.repository.RepositorioDivida;
 import br.com.credup.audit.application.ServicoAuditoria;
 import br.com.credup.billing.application.ServicoAssinatura;
 import br.com.credup.billing.application.ServicoNotificacaoWhatsApp;
+import br.com.credup.billing.domain.StatusAssinatura;
 import br.com.credup.identity.domain.*;
 import br.com.credup.shared.domain.*;
 import br.com.credup.shared.exception.ExcecaoApi;
@@ -67,14 +68,21 @@ public class ServicoComercio {
         return map(solicitacao);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<RespostaComercio> list(Usuario current, StatusComercio status) {
+        var statusPorGestor = new HashMap<UUID, StatusAssinatura>();
+        if (current.getPerfilAcesso() == PerfilAcesso.ADMIN_REDE) {
+            assinaturas.listarTodas().forEach(assinatura ->
+                    statusPorGestor.put(assinatura.idComerciante(), assinatura.status()));
+        }
         List<Comercio> result = current.getPerfilAcesso() == PerfilAcesso.ADMIN_REDE
                 ? (status == null ? commerces.findAll() : commerces.findByStatus(status))
                 : current instanceof FuncionarioComercio staff
                     ? commerces.findByComercianteId(staff.getResponsavel().getId())
                     : commerces.findByComercianteId(current.getId());
-        var respostas = new ArrayList<>(result.stream().map(this::map).toList());
+        var respostas = new ArrayList<>(result.stream()
+                .map(comercio -> map(comercio, statusPorGestor.get(comercio.getComerciante().getId())))
+                .toList());
         if (status == null || status != StatusComercio.APPROVED) {
             var pendentes = current.getPerfilAcesso() == PerfilAcesso.ADMIN_REDE
                     ? (status == null ? solicitacoes.findAll() : solicitacoes.findByStatus(status))
@@ -83,7 +91,7 @@ public class ServicoComercio {
                             : solicitacoes.findByComercianteId(current.getId());
             respostas.addAll(pendentes.stream()
                     .filter(item -> status == null || item.getStatus() == status)
-                    .map(this::map)
+                    .map(item -> map(item, statusPorGestor.get(item.getComerciante().getId())))
                     .toList());
         }
         return respostas;
@@ -181,14 +189,22 @@ public class ServicoComercio {
     }
 
     private RespostaComercio map(Comercio c) {
+        return map(c, null);
+    }
+
+    private RespostaComercio map(Comercio c, StatusAssinatura statusAssinatura) {
         var a = c.getEndereco();
         return new RespostaComercio(c.getId(), c.getComercioName(), c.getCnpj(),
                 new SolicitacaoEndereco(a.getRoad(), a.getCity(), a.getCep(), a.getNumberComercio(),
                         a.getReferencePoint()),
-                c.getComerciante().getId(), c.getStatus(), c.getComerciante().isEnabled());
+                c.getComerciante().getId(), c.getStatus(), statusAssinatura);
     }
 
     private RespostaComercio map(SolicitacaoComercio solicitacao) {
+        return map(solicitacao, null);
+    }
+
+    private RespostaComercio map(SolicitacaoComercio solicitacao, StatusAssinatura statusAssinatura) {
         var endereco = solicitacao.getEndereco();
         return new RespostaComercio(
                 solicitacao.getId(),
@@ -198,6 +214,6 @@ public class ServicoComercio {
                         endereco.getNumberComercio(), endereco.getReferencePoint()),
                 solicitacao.getComerciante().getId(),
                 solicitacao.getStatus(),
-                solicitacao.getComerciante().isEnabled());
+                statusAssinatura);
     }
 }
