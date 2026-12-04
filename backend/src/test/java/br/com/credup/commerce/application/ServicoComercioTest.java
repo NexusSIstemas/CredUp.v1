@@ -2,6 +2,8 @@ package br.com.credup.commerce.application;
 
 import br.com.credup.audit.application.ServicoAuditoria;
 import br.com.credup.billing.application.ServicoAssinatura;
+import br.com.credup.billing.api.DtosAssinatura.RespostaAssinatura;
+import br.com.credup.billing.domain.StatusAssinatura;
 import br.com.credup.commerce.domain.Comercio;
 import br.com.credup.commerce.domain.Endereco;
 import br.com.credup.commerce.repository.RepositorioComercio;
@@ -14,40 +16,53 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class ServicoComercioTest {
     @Test
-    void includesGestorActiveStatusInCommerceResponses() {
+    void includesSubscriptionStatusInAdminCommerceResponses() {
         var comercios = mock(RepositorioComercio.class);
         var solicitacoes = mock(RepositorioSolicitacaoComercio.class);
+        var assinaturas = mock(ServicoAssinatura.class);
         var admin = mock(Usuario.class);
-        var listaComercios = List.of(comercioComGestorAtivo(true), comercioComGestorAtivo(false));
+        var gestorComAssinaturaAtivaId = UUID.randomUUID();
+        var gestorAguardandoPagamentoId = UUID.randomUUID();
+        var listaComercios = List.of(
+                comercioDoGestor(gestorComAssinaturaAtivaId),
+                comercioDoGestor(gestorAguardandoPagamentoId));
         when(admin.getPerfilAcesso()).thenReturn(PerfilAcesso.ADMIN_REDE);
         when(comercios.findAll()).thenReturn(listaComercios);
         when(solicitacoes.findAll()).thenReturn(List.of());
+        when(assinaturas.listarTodas()).thenReturn(List.of(
+                assinatura(gestorComAssinaturaAtivaId, StatusAssinatura.ATIVA),
+                assinatura(gestorAguardandoPagamentoId, StatusAssinatura.AGUARDANDO_PAGAMENTO)));
 
         var service = new ServicoComercio(
                 comercios,
                 solicitacoes,
                 mock(RepositorioDivida.class),
                 mock(ServicoAuditoria.class),
-                mock(ServicoAssinatura.class),
+                assinaturas,
                 Optional.empty());
 
         var respostas = service.list(admin, null);
 
-        assertTrue(respostas.get(0).gestorAtivo());
-        assertFalse(respostas.get(1).gestorAtivo());
+        assertEquals(StatusAssinatura.ATIVA, respostas.get(0).statusAssinatura());
+        assertEquals(StatusAssinatura.AGUARDANDO_PAGAMENTO, respostas.get(1).statusAssinatura());
     }
 
-    private Comercio comercioComGestorAtivo(boolean ativo) {
+    private RespostaAssinatura assinatura(UUID gestorId, StatusAssinatura status) {
+        return new RespostaAssinatura(null, gestorId, null, null, null, null,
+                status, null, null, null, null, null, null, null, false, false);
+    }
+
+    private Comercio comercioDoGestor(UUID gestorId) {
         var gestor = mock(Comerciante.class);
-        when(gestor.isEnabled()).thenReturn(ativo);
+        when(gestor.getId()).thenReturn(gestorId);
         var comercio = new Comercio();
         comercio.setComercioName("Comércio");
         comercio.setEndereco(new Endereco());

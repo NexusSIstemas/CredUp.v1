@@ -1,7 +1,7 @@
 import type { FormEvent } from 'react'
 import { CampoFlutuante } from '../../../components/CampoFlutuante'
 import type { Comercio, StatusComercio } from '../../../types'
-import { CLASSES_STATUS_COMERCIO, ROTULOS_STATUS_COMERCIO } from '../constantes'
+import { CLASSES_STATUS_COMERCIO, ROTULOS_STATUS_ASSINATURA, ROTULOS_STATUS_COMERCIO } from '../constantes'
 import { mascararCep, mascararCnpj } from '../formatadores'
 
 interface PropriedadesSecaoComercios {
@@ -42,7 +42,7 @@ export function SecaoComercios({
           <div className="icone-mercado">{comercio.nomeComercio[0]}</div>
           <div className="informacoes-mercado"><strong>{comercio.nomeComercio}</strong><small className={!dadosVisiveis ? 'oculto' : ''}>{dadosVisiveis ? mascararCnpj(comercio.cnpj) : '**.***.***/****-**'}</small></div>
           <div className="status-mercado">
-            {administrador && <span className={`indicador ${comercio.gestorAtivo ? 'aprovado' : 'rejeitado'}`}>Gestor {comercio.gestorAtivo ? 'ativo' : 'inativo'}</span>}
+            {administrador && <span className={`indicador ${comercio.statusAssinatura === 'ATIVA' ? 'aprovado' : 'rejeitado'}`}>{comercio.statusAssinatura ? ROTULOS_STATUS_ASSINATURA[comercio.statusAssinatura] : 'Sem assinatura'}</span>}
             <span className={`indicador ${CLASSES_STATUS_COMERCIO[comercio.status]}`}>{ROTULOS_STATUS_COMERCIO[comercio.status]}</span>
           </div>
           {administrador && comercio.status === 'PENDING' && <div className="acoes-mercado"><button className="pequeno" onClick={() => avaliar(comercio.id, 'APPROVED')}>Aprovar</button><button className="pequeno perigo" onClick={() => avaliar(comercio.id, 'REJECTED')}>Reprovar</button></div>}

@@ -119,7 +119,7 @@ export interface Comercio {
   cnpj: string
   idComerciante: string
   status: StatusComercio
-  gestorAtivo: boolean
+  statusAssinatura: StatusAssinatura | null
   endereco: {
     rua: string
     cidade: string
