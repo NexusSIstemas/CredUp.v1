@@ -15,6 +15,7 @@ interface PropriedadesSecaoComercios {
   salvarEdicao: (event: FormEvent<HTMLFormElement>) => void
   editar: (comercio: Comercio | null) => void
   excluir: (comercio: Comercio) => void
+  excluirContaGestor: (comercio: Comercio) => void
   avaliar: (id: string, status: StatusComercio) => void
 }
 
@@ -29,6 +30,7 @@ export function SecaoComercios({
   salvarEdicao,
   editar,
   excluir,
+  excluirContaGestor,
   avaliar
 }: PropriedadesSecaoComercios) {
   return <section className="visualizacao-secao animar-entrada">
@@ -41,6 +43,7 @@ export function SecaoComercios({
           <div className="informacoes-mercado"><strong>{comercio.nomeComercio}</strong><small className={!dadosVisiveis ? 'oculto' : ''}>{dadosVisiveis ? mascararCnpj(comercio.cnpj) : '**.***.***/****-**'}</small></div>
           <span className={`indicador ${CLASSES_STATUS_COMERCIO[comercio.status]}`}>{ROTULOS_STATUS_COMERCIO[comercio.status]}</span>
           {administrador && comercio.status === 'PENDING' && <div className="acoes-mercado"><button className="pequeno" onClick={() => avaliar(comercio.id, 'APPROVED')}>Aprovar</button><button className="pequeno perigo" onClick={() => avaliar(comercio.id, 'REJECTED')}>Reprovar</button></div>}
+          {administrador && <div className="acoes-mercado"><button className="pequeno perigo" onClick={() => excluirContaGestor(comercio)}>Excluir gestor e dados</button></div>}
           {gestor && acessoOperacional && <div className="acoes-mercado"><button className="pequeno" onClick={() => editar(comercio)}>Editar dados</button><button className="pequeno perigo" onClick={() => excluir(comercio)}>Excluir</button></div>}
         </article>)}
           {!comercios.length && <p className="vazio">Nenhum comércio cadastrado.</p>}</div>

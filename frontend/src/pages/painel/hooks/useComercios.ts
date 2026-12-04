@@ -87,6 +87,21 @@ export function useComercios() {
     }
   }
 
+  async function excluirContaGestor(comercio: Comercio) {
+    const confirmado = await confirmarExclusao(
+      'Excluir gestor e todos os dados?',
+      `A conta de quem administra "${comercio.nomeComercio}", os operadores, demais comércios, dívidas, pagamentos e sessões serão excluídos permanentemente.`
+    )
+    if (!confirmado) return
+    try {
+      await api(`/commerces/${comercio.id}/gestor`, { method: 'DELETE' })
+      void mostrarAlerta('Conta do gestor e dados vinculados excluídos.', 'sucesso')
+      void carregar()
+    } catch (erro) {
+      mostrarErro(erro)
+    }
+  }
+
   async function avaliar(id: string, status: StatusComercio) {
     try {
       await api(`/commerces/${id}/review`, {
@@ -112,6 +127,7 @@ export function useComercios() {
     solicitarCadastro,
     salvarEdicao,
     excluir,
+    excluirContaGestor,
     avaliar
   }
 }

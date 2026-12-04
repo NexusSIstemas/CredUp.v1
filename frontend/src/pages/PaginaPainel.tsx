@@ -56,6 +56,7 @@ export function PaginaPainel({ sessao, onSessaoChange, onLogout }: {
     solicitarCadastro: createComercio,
     salvarEdicao: updateComercio,
     excluir: deleteComercio,
+    excluirContaGestor,
     avaliar: review
   } = useComercios()
   const [debts, setDividas] = useState<Divida[]>([])
@@ -609,6 +610,7 @@ export function PaginaPainel({ sessao, onSessaoChange, onLogout }: {
         salvarEdicao={updateComercio}
         editar={setEditingCommerce}
         excluir={deleteComercio}
+        excluirContaGestor={excluirContaGestor}
         avaliar={review}
       />}
 
