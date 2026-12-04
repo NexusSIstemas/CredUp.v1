@@ -183,8 +183,9 @@ public class ServicoComercio {
     private RespostaComercio map(Comercio c) {
         var a = c.getEndereco();
         return new RespostaComercio(c.getId(), c.getComercioName(), c.getCnpj(),
-                new SolicitacaoEndereco(a.getRoad(), a.getCity(), a.getCep(), a.getNumberComercio(), a.getReferencePoint()),
-                c.getComerciante().getId(), c.getStatus());
+                new SolicitacaoEndereco(a.getRoad(), a.getCity(), a.getCep(), a.getNumberComercio(),
+                        a.getReferencePoint()),
+                c.getComerciante().getId(), c.getStatus(), c.getComerciante().isEnabled());
     }
 
     private RespostaComercio map(SolicitacaoComercio solicitacao) {
@@ -196,6 +197,7 @@ public class ServicoComercio {
                 new SolicitacaoEndereco(endereco.getRoad(), endereco.getCity(), endereco.getCep(),
                         endereco.getNumberComercio(), endereco.getReferencePoint()),
                 solicitacao.getComerciante().getId(),
-                solicitacao.getStatus());
+                solicitacao.getStatus(),
+                solicitacao.getComerciante().isEnabled());
     }
 }

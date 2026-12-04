@@ -248,7 +248,7 @@ aside nav a.ativo { color:#fff; background:#176b47; }
 .navegacao-superior .controle-privacidade-global { display:flex; align-items:center; gap:.45rem; min-height:44px; margin-left:auto; padding:.68rem .9rem; border:1px solid var(--cor-borda); color:#305144; background:#f7faf8; font-size:.84rem; }
 .navegacao-superior .controle-privacidade-global:hover:not(:disabled) { color:#fff; background:var(--cor-primaria); transform:none; }
 .navegacao-superior .controle-privacidade-global.visivel { color:#fff; border-color:var(--cor-primaria); background:var(--cor-primaria); }
-.envoltorio-tabela { max-inline-size:100%; overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
+.envoltorio-tabela { max-inline-size:100%; overflow:auto; scrollbar-gutter:stable; }
 table { width:100%; border-collapse:collapse; white-space:nowrap; }
 th { padding:.75rem; color:#829088; text-align:left; font-size:.72rem; text-transform:uppercase; letter-spacing:.06em; border-bottom:1px solid #edf0ee; }
 td { padding:.9rem .75rem; border-bottom:1px solid #f0f2f1; font-size:.9rem; }
@@ -305,6 +305,7 @@ td { padding:.9rem .75rem; border-bottom:1px solid #f0f2f1; font-size:.9rem; }
 .icone-mercado { display:grid; place-items:center; width:42px; height:42px; border-radius:11px; color:#fff; background:linear-gradient(145deg,#27865f,#155c3e); font-weight:800; }
 .informacoes-mercado { display:grid; gap:.25rem; }
 .informacoes-mercado small { color:#7d8a83; }
+.status-mercado { grid-column:3; display:grid; justify-items:end; gap:.35rem; }
 .acoes-mercado { grid-column:1/-1; display:flex; justify-content:flex-end; padding-top:.7rem; border-top:1px solid #edf0ee; }
 .painel-formulario { max-width:900px; }
 .formulario-divida button { justify-self:start; min-width:180px; }

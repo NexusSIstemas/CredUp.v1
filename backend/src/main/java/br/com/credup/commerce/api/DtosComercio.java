@@ -36,7 +36,8 @@ public final class DtosComercio {
             String cnpj,
             SolicitacaoEndereco endereco,
             UUID idComerciante,
-            StatusComercio status) {
+            StatusComercio status,
+            boolean gestorAtivo) {
     }
 
     public record SolicitacaoRevisao(
