@@ -76,7 +76,7 @@ public class ServicoAutenticacao {
         return criarSessao(merchant);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public ResultadoAutenticacao login(SolicitacaoEntrada request) {
         var user = users.findByEmailIgnoreCase(request.email())
                 .orElseThrow(() -> new ExcecaoApi(HttpStatus.UNAUTHORIZED, "Credenciais inválidas"));
