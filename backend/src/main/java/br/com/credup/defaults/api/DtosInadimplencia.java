@@ -4,6 +4,7 @@ import br.com.credup.shared.domain.StatusDivida;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import org.hibernate.validator.constraints.br.CPF;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -75,7 +76,8 @@ public final class DtosInadimplencia {
             boolean possuiJuros,
             BigDecimal taxaJuros,
             StatusDivida status,
-            boolean podeDarBaixa) {
+            boolean podeDarBaixa,
+            boolean eComercioDoGestor) {
     }
 
     public record SolicitacaoBuscaRede(

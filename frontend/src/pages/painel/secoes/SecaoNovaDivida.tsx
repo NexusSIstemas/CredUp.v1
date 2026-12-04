@@ -8,9 +8,11 @@ interface PropriedadesSecaoNovaDivida {
   salvar: (event: FormEvent<HTMLFormElement>) => void
   cancelar: () => void
   dividaEmEdicao: Divida | null
+  gestor: boolean
+  excluir: () => void
 }
 
-export function SecaoNovaDivida({ comercios, salvar, cancelar, dividaEmEdicao }: PropriedadesSecaoNovaDivida) {
+export function SecaoNovaDivida({ comercios, salvar, cancelar, dividaEmEdicao, gestor, excluir }: PropriedadesSecaoNovaDivida) {
   const comerciosAprovados = comercios.filter(comercio => comercio.status === 'APPROVED')
   const editando = dividaEmEdicao !== null
 
@@ -32,7 +34,7 @@ export function SecaoNovaDivida({ comercios, salvar, cancelar, dividaEmEdicao }:
         </div>
         <CampoFlutuante label="Descrição da dívida"><textarea name="descricao" defaultValue={dividaEmEdicao?.descricao ?? ''} placeholder=" " /></CampoFlutuante>
         {editando && <p className="aviso-edicao-divida">Você pode alterar todos os dados. Para manter o CPF atual protegido, deixe o campo “Novo CPF” vazio; informe-o somente se quiser substituí-lo.</p>}
-        <div className="acoes-formulario"><button type="submit">{editando ? 'Salvar alterações' : 'Cadastrar dívida'}</button><button type="button" className="botao-secundario" onClick={cancelar}>Cancelar</button></div>
+        <div className="acoes-formulario"><button type="submit">{editando ? 'Salvar alterações' : 'Cadastrar dívida'}</button><button type="button" className="botao-secundario" onClick={cancelar}>Cancelar</button>{editando && gestor && dividaEmEdicao.eComercioDoGestor && <button type="button" className="perigo" onClick={excluir}>Excluir dívida</button>}</div>
       </form>
     </section>
   </section>

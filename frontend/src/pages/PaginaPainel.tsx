@@ -302,6 +302,11 @@ export function PaginaPainel({ sessao, onSessaoChange, onLogout }: {
       return
     }
 
+    if (!owner || !dividaEmEdicao.eComercioDoGestor) {
+      showAlert('Somente o gestor do comércio pode editar esta dívida.', 'erro')
+      return
+    }
+
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const valorDivida = obterValorMoeda(form.get('valorDivida'))
@@ -342,6 +347,28 @@ export function PaginaPainel({ sessao, onSessaoChange, onLogout }: {
       showAlert('Dívida baixada como paga.', 'sucesso')
       loadDividas(query)
     } catch (erro) { showError(erro) }
+  }
+
+  async function excluirDivida() {
+    if (!dividaEmEdicao) return
+    if (!owner || !dividaEmEdicao.eComercioDoGestor) {
+      showAlert('Somente o gestor do comércio pode excluir esta dívida.', 'erro')
+      return
+    }
+    const confirmado = await confirmarExclusao(
+      'Excluir dívida?',
+      `A dívida de ${dividaEmEdicao.cliente.nomeCompleto} será excluída permanentemente.`
+    )
+    if (!confirmado) return
+    try {
+      await api(`/debts/${dividaEmEdicao.id}`, { method: 'DELETE' })
+      showAlert('Dívida excluída permanentemente.', 'sucesso')
+      setDividaEmEdicao(null)
+      loadDividas(query)
+      setSecao('defaults')
+    } catch (erro) {
+      showError(erro)
+    }
   }
 
   async function approveReset(id: string) {
@@ -500,6 +527,10 @@ export function PaginaPainel({ sessao, onSessaoChange, onLogout }: {
   }
 
   async function abrirEdicao(divida: Divida) {
+    if (!owner || !divida.eComercioDoGestor) {
+      showAlert('Somente o gestor do comércio pode editar esta dívida.', 'erro')
+      return
+    }
     try {
       const cliente = await api<DetalhesClienteInadimplente>(`/clients/${divida.cliente.id}`)
       setDividaEmEdicao({
@@ -606,10 +637,14 @@ export function PaginaPainel({ sessao, onSessaoChange, onLogout }: {
         abrirEdicao={abrirEdicao}
       />}
 
-      {section === 'nova-divida' && (owner || staff) && <SecaoNovaDivida
+      {section === 'nova-divida' && (owner || staff)
+        && (!dividaEmEdicao || (owner && dividaEmEdicao.eComercioDoGestor))
+        && <SecaoNovaDivida
         comercios={commerces}
         salvar={salvarDivida}
         dividaEmEdicao={dividaEmEdicao}
+        gestor={owner}
+        excluir={excluirDivida}
         cancelar={() => {
           setDividaEmEdicao(null)
           openSecao('defaults')

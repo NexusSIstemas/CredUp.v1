@@ -11,6 +11,7 @@ import br.com.credup.identity.domain.Usuario;
 import br.com.credup.shared.domain.*;
 import br.com.credup.shared.exception.ExcecaoApi;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.EntityManager;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.*;
 import org.springframework.data.jpa.domain.Specification;
@@ -28,14 +29,17 @@ public class ServicoInadimplencia {
     private final ServicoComercio commerceService;
     private final RepositorioRegistroAuditoria auditLogs;
     private final ServicoAssinatura assinaturas;
+    private final EntityManager entityManager;
 
     public ServicoInadimplencia(RepositorioClienteInadimplente clients, RepositorioDivida debts, ServicoComercio commerceService,
-                          RepositorioRegistroAuditoria auditLogs, ServicoAssinatura assinaturas) {
+                          RepositorioRegistroAuditoria auditLogs, ServicoAssinatura assinaturas,
+                          EntityManager entityManager) {
         this.clients = clients;
         this.debts = debts;
         this.commerceService = commerceService;
         this.auditLogs = auditLogs;
         this.assinaturas = assinaturas;
+        this.entityManager = entityManager;
     }
 
     @Transactional
@@ -76,7 +80,7 @@ public class ServicoInadimplencia {
         assinaturas.exigirAcessoOperacional(current);
         var debt = debts.findById(id)
                 .orElseThrow(() -> new ExcecaoApi(HttpStatus.NOT_FOUND, "Dívida não encontrada"));
-        commerceService.requireAccess(current, debt.getComercio());
+        exigirGestorDaDivida(current, debt);
 
         var commerce = commerceService.get(request.idComercio());
         commerceService.requireAccess(current, commerce);
@@ -210,20 +214,53 @@ public class ServicoInadimplencia {
         return map(debt, current);
     }
 
-    private RespostaDivida map(Divida d) {
-        return map(d, null);
+    @Transactional
+    public void delete(Usuario current, UUID id) {
+        assinaturas.exigirAcessoOperacional(current);
+        var debt = debts.findById(id)
+                .orElseThrow(() -> new ExcecaoApi(HttpStatus.NOT_FOUND, "Dívida não encontrada"));
+        exigirGestorDaDivida(current, debt);
+
+        String nomeCliente = debt.getClient().getFullname();
+        String nomeComercio = debt.getComercio().getComercioName();
+        entityManager.createNativeQuery("DELETE FROM notificacoes WHERE divida_id = :dividaId")
+                .setParameter("dividaId", id)
+                .executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM contestacoes WHERE divida_id = :dividaId")
+                .setParameter("dividaId", id)
+                .executeUpdate();
+        debts.delete(debt);
+        auditoriaExclusao(current, id, nomeCliente, nomeComercio);
+    }
+
+    private void auditoriaExclusao(
+            Usuario current,
+            UUID idDivida,
+            String nomeCliente,
+            String nomeComercio) {
+        auditLogs.save(RegistroAuditoria.of(current, "EXCLUIR_DIVIDA", "Divida", idDivida,
+                nomeCliente, "Excluiu permanentemente a dívida do comércio " + nomeComercio));
+    }
+
+    private void exigirGestorDaDivida(Usuario current, Divida debt) {
+        if (current == null
+                || current.getPerfilAcesso() != PerfilAcesso.MERCHANT_OWNER
+                || !Objects.equals(debt.getComercio().getComerciante().getId(), current.getId())) {
+            throw new ExcecaoApi(HttpStatus.FORBIDDEN,
+                    "Apenas o gestor do comércio pode editar ou excluir esta dívida");
+        }
     }
 
     private RespostaDivida map(Divida d, Usuario current) {
         var c = d.getClient();
-        boolean podeDarBaixa = current != null
+        boolean eComercioDoGestor = current != null
                 && current.getPerfilAcesso() == PerfilAcesso.MERCHANT_OWNER
-                && d.getComercio().getComerciante().getId().equals(current.getId());
+                && Objects.equals(d.getComercio().getComerciante().getId(), current.getId());
         return new RespostaDivida(d.getId(),
                 new ResumoCliente(c.getId(), c.getFullname(), c.getNickname(), mask(c.getCpf())),
                 d.getComercio().getId(), d.getComercio().getComercioName(), d.getDividaValue(),
                 d.getDateValue(), d.getCreatedAt(), d.getDescription(), d.isHasInterest(), d.getInterestRate(), d.getStatus(),
-                podeDarBaixa);
+                eComercioDoGestor, eComercioDoGestor);
     }
 
     static String mask(String cpf) {
