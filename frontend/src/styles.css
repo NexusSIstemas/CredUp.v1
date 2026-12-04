@@ -248,7 +248,7 @@ aside nav a.ativo { color:#fff; background:#176b47; }
 .navegacao-superior .controle-privacidade-global { display:flex; align-items:center; gap:.45rem; min-height:44px; margin-left:auto; padding:.68rem .9rem; border:1px solid var(--cor-borda); color:#305144; background:#f7faf8; font-size:.84rem; }
 .navegacao-superior .controle-privacidade-global:hover:not(:disabled) { color:#fff; background:var(--cor-primaria); transform:none; }
 .navegacao-superior .controle-privacidade-global.visivel { color:#fff; border-color:var(--cor-primaria); background:var(--cor-primaria); }
-.envoltorio-tabela { max-inline-size:100%; overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
+.envoltorio-tabela { max-inline-size:100%; overflow:auto; scrollbar-gutter:stable; }
 table { width:100%; border-collapse:collapse; white-space:nowrap; }
 th { padding:.75rem; color:#829088; text-align:left; font-size:.72rem; text-transform:uppercase; letter-spacing:.06em; border-bottom:1px solid #edf0ee; }
 td { padding:.9rem .75rem; border-bottom:1px solid #f0f2f1; font-size:.9rem; }
