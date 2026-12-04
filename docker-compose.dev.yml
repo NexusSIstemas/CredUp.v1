@@ -1,0 +1,24 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    volumes:
+      - ./backend:/workspace
+      - maven_cache:/root/.m2
+    environment:
+      SPRING_DEVTOOLS_RESTART_ENABLED: "false"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    ports: !reset
+      - "5173:5173"
+    volumes:
+      - ./frontend:/workspace
+      - frontend_node_modules:/workspace/node_modules
+
+volumes:
+  maven_cache:
+  frontend_node_modules:

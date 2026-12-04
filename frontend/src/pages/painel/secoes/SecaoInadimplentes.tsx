@@ -52,7 +52,7 @@ export function SecaoInadimplentes({
             <td className={!dadosVisiveis ? 'oculto' : ''}><strong>{dadosVisiveis ? divida.valorDivida.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : 'R$ •••••'}</strong></td>
             <td className="coluna-situacao"><div className="situacao-divida"><span className={`indicador ${CLASSES_STATUS_DIVIDA[divida.status]}`}>{ROTULOS_STATUS_DIVIDA[divida.status]}</span>{divida.status !== 'PAID' && divida.podeDarBaixa && <button className="pequeno" onClick={() => darBaixa(divida.id)}>Dar baixa</button>}</div></td>
             <td className="coluna-operacoes">
-              <button
+              {gestor && divida.eComercioDoGestor && <button
                 type="button"
                 className="botao-icone-tabela"
                 onClick={() => abrirEdicao(divida)}
@@ -64,7 +64,7 @@ export function SecaoInadimplentes({
                   <path d="m12.8 7.7 3.5 3.5" />
                   <path d="m15.5 5 1.1-1.1a2.1 2.1 0 0 1 3 3L18.3 8" />
                 </svg>
-              </button>
+              </button>}
             </td>
           </tr>)}
             {!dividas.length && <tr><td colSpan={7} className="vazio">Nenhum registro encontrado.</td></tr>}</tbody>

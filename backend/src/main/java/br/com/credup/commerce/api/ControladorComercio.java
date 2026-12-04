@@ -1,6 +1,7 @@
 package br.com.credup.commerce.api;
 
 import br.com.credup.commerce.application.ServicoComercio;
+import br.com.credup.commerce.application.ServicoExclusaoAdministrativaGestor;
 import br.com.credup.commerce.api.DtosComercio.*;
 import br.com.credup.identity.domain.Usuario;
 import br.com.credup.shared.domain.StatusComercio;
@@ -15,8 +16,13 @@ import java.util.*;
 @RequestMapping("/api/commerces")
 public class ControladorComercio {
     private final ServicoComercio service;
-    public ControladorComercio(ServicoComercio service) {
+    private final ServicoExclusaoAdministrativaGestor exclusaoAdministrativa;
+
+    public ControladorComercio(
+            ServicoComercio service,
+            ServicoExclusaoAdministrativaGestor exclusaoAdministrativa) {
         this.service = service;
+        this.exclusaoAdministrativa = exclusaoAdministrativa;
     }
 
     @PostMapping
@@ -50,5 +56,12 @@ public class ControladorComercio {
     @PreAuthorize("hasRole('MERCHANT_OWNER')")
     void delete(@AuthenticationPrincipal Usuario user, @PathVariable UUID id) {
         service.delete(user, id);
+    }
+
+    @DeleteMapping("/{id}/gestor")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('ADMIN_REDE')")
+    void deleteGestor(@AuthenticationPrincipal Usuario user, @PathVariable UUID id) {
+        exclusaoAdministrativa.excluirPorComercio(user, id);
     }
 }

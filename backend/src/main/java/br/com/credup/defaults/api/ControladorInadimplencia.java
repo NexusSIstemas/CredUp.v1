@@ -12,12 +12,14 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.credup.defaults.api.DtosInadimplencia.DetalhesCliente;
@@ -53,6 +55,13 @@ public class ControladorInadimplencia {
             @PathVariable UUID id,
             @Valid @RequestBody SolicitacaoAtualizacaoDivida request) {
         return service.update(user, id, request);
+    }
+
+    @DeleteMapping("/debts/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('MERCHANT_OWNER')")
+    void delete(@AuthenticationPrincipal Usuario user, @PathVariable UUID id) {
+        service.delete(user, id);
     }
 
     @GetMapping("/defaults")

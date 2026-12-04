@@ -148,6 +148,7 @@ export interface Divida {
   taxaJuros: number | null
   status: StatusDivida
   podeDarBaixa: boolean
+  eComercioDoGestor: boolean
 }
 
 export interface DetalhesClienteInadimplente {
