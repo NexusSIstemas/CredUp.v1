@@ -6,18 +6,18 @@ services:
     volumes:
       - ./backend:/workspace
       - maven_cache:/root/.m2
-    environment:
-      SPRING_DEVTOOLS_RESTART_ENABLED: "false"
-
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile.dev
-    ports: !reset
+    ports: !override
       - "5173:5173"
     volumes:
       - ./frontend:/workspace
       - frontend_node_modules:/workspace/node_modules
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+      CHOKIDAR_INTERVAL: "300"
 
 volumes:
   maven_cache:

@@ -23,13 +23,27 @@ encerrar() {
 
 trap encerrar INT TERM
 
-iniciar_aplicacao
+marca_arquivos() {
+  find /workspace/src /workspace/pom.xml -type f \
+    -not -path '*/target/*' \
+    -printf '%T@ %p\n' \
+    | sort \
+    | sha256sum \
+    | cut -d ' ' -f 1
+}
 
-while inotifywait -r -q \
-  -e modify,create,delete,move \
-  --exclude '(^|/)(target|\.git)(/|$)' \
-  /workspace/src /workspace/pom.xml; do
+iniciar_aplicacao
+ultima_marca="$(marca_arquivos)"
+
+# Em volumes montados pelo Docker Desktop no Windows, eventos inotify podem não
+# chegar ao container. A verificação periódica torna o reload confiável.
+while true; do
   sleep 1
+  marca_atual="$(marca_arquivos)"
+  if [ "$marca_atual" = "$ultima_marca" ]; then
+    continue
+  fi
+  ultima_marca="$marca_atual"
   echo "Alteração detectada. Reiniciando backend..."
   parar_aplicacao
   iniciar_aplicacao
