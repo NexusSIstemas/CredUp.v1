@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react'
+import { FormEvent, useEffect, useRef, useState } from 'react'
 import { api, baixarArquivo } from '../services/api'
 import {
   confirmarExclusao,
@@ -38,6 +38,7 @@ import { SecaoNovaDivida } from './painel/secoes/SecaoNovaDivida'
 import { SecaoRelatorios } from './painel/secoes/SecaoRelatorios'
 import { BarraLateralPainel, CabecalhoPainel } from './painel/NavegacaoPainel'
 import { useComercios } from './painel/hooks/useComercios'
+import { TourRecursos } from './painel/componentes/TourRecursos'
 
 export function PaginaPainel({ sessao, onSessaoChange, onLogout }: {
   sessao: Sessao
@@ -47,6 +48,8 @@ export function PaginaPainel({ sessao, onSessaoChange, onLogout }: {
   const [section, setSecao] = useState<SecaoPainel>('overview')
   const [sidebarCollapsed, setBarraLateralRecolhida] = useState(false)
   const [privacyVisible, setPrivacyVisible] = useState(false)
+  const [tourAberta, setTourAberta] = useState(false)
+  const tourAutomaticaExibida = useRef(false)
   const {
     comercios: commerces,
     carregados: commercesLoaded,
@@ -90,6 +93,20 @@ export function PaginaPainel({ sessao, onSessaoChange, onLogout }: {
   const hasApprovedCommerce = commerces.some(
     commerce => commerce.status === 'APPROVED'
   )
+
+  useEffect(() => {
+    tourAutomaticaExibida.current = false
+  }, [sessao.idUsuario])
+
+  useEffect(() => {
+    const chaveTour = `credup-tour-recursos-${sessao.idUsuario}`
+    const jaExibidaNestaSessao = sessionStorage.getItem(chaveTour) === 'vista'
+    if (!subscriptionLoaded || subscription?.status !== 'ATIVA' || tourAutomaticaExibida.current || jaExibidaNestaSessao) return
+    tourAutomaticaExibida.current = true
+    sessionStorage.setItem(chaveTour, 'vista')
+    setSecao('overview')
+    setTourAberta(true)
+  }, [sessao.idUsuario, subscriptionLoaded, subscription?.status])
 
   const showAlert = (text: string, tone: TomAlerta = 'informacao') => {
     void mostrarAlerta(text, tone)
@@ -253,6 +270,11 @@ export function PaginaPainel({ sessao, onSessaoChange, onLogout }: {
       if (owner) loadSubscription()
       if (admin || owner) loadSubscriptionHistory()
     }
+  }
+
+  function sairPainel() {
+    sessionStorage.removeItem(`credup-tour-recursos-${sessao.idUsuario}`)
+    onLogout()
   }
 
   async function generatePixCharge() {
@@ -568,7 +590,7 @@ export function PaginaPainel({ sessao, onSessaoChange, onLogout }: {
       barraLateralRecolhida={sidebarCollapsed}
       alternarBarraLateral={() => setBarraLateralRecolhida(atual => !atual)}
       abrirSecao={openSecao}
-      sair={onLogout}
+      sair={sairPainel}
     />
     <main className="painel">
       <CabecalhoPainel
@@ -583,7 +605,8 @@ export function PaginaPainel({ sessao, onSessaoChange, onLogout }: {
         funcionario={staff}
         abrirSecao={openSecao}
         alternarPrivacidade={() => setPrivacyVisible(atual => !atual)}
-        sair={onLogout}
+        iniciarTour={() => setTourAberta(true)}
+        sair={sairPainel}
       />
 
 
@@ -724,5 +747,12 @@ export function PaginaPainel({ sessao, onSessaoChange, onLogout }: {
         salvar={updatePerfil}
       />}
     </main>
+    {tourAberta && <TourRecursos
+      administrador={admin}
+      dono={owner}
+      funcionario={staff}
+      abrirSecao={openSecao}
+      fechar={() => setTourAberta(false)}
+    />}
   </div>
 }

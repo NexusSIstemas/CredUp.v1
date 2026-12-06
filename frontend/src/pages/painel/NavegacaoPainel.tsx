@@ -19,6 +19,7 @@ export interface PropriedadesNavegacao {
   alternarBarraLateral?: () => void
   abrirSecao: (secao: SecaoPainel) => void
   alternarPrivacidade?: () => void
+  iniciarTour?: () => void
   sair: () => void
 }
 
@@ -56,11 +57,11 @@ export function BarraLateralPainel({
         </button>}
       </div>
       <div className="mensagem-lateral"><small>Ambiente protegido</small><p>Gestão colaborativa para decisões de crédito mais seguras.</p></div>
-      {!funcionario && <button className={`botao-assinatura-lateral ${secao === 'assinatura' ? 'ativo' : ''}`} onClick={() => abrirSecao('assinatura')}>
+      {!funcionario && <button data-tour="tour-assinatura" className={`botao-assinatura-lateral ${secao === 'assinatura' ? 'ativo' : ''}`} onClick={() => abrirSecao('assinatura')}>
         <span className="icone-assinatura-lateral">A</span>
         <span><strong>{administrador ? 'Assinaturas' : 'Minha assinatura'}</strong><small>{administrador ? 'Gerenciar planos' : assinatura ? ROTULOS_STATUS_ASSINATURA[assinatura.status] : 'Ver meu plano'}</small></span>
       </button>}
-      <button className="perfil botao-perfil" onClick={() => abrirSecao('perfil')}><div className="avatar">{nome[0]}</div><div><strong>{nome}</strong><small>{ROTULOS_PERFIL[sessao.perfilAcesso]}</small></div></button>
+      <button data-tour="tour-perfil" className="perfil botao-perfil" onClick={() => abrirSecao('perfil')}><div className="avatar">{nome[0]}</div><div><strong>{nome}</strong><small>{ROTULOS_PERFIL[sessao.perfilAcesso]}</small></div></button>
       <button className="fantasma" onClick={sair}>Sair</button>
     </aside>
 }
@@ -76,6 +77,7 @@ export function CabecalhoPainel({
   funcionario,
   abrirSecao,
   alternarPrivacidade,
+  iniciarTour,
 }: PropriedadesNavegacao) {
   const nome = perfil?.nomeCompleto ?? sessao.nome
 
@@ -83,15 +85,15 @@ export function CabecalhoPainel({
       <div><p className="sobretitulo">Rede CredUp</p></div>
       <div className="acoes-cabecalho">
         <nav className="navegacao-superior" aria-label="Seções principais">
-          <button className={secao === 'overview' ? 'ativo' : ''} onClick={() => abrirSecao('overview')}>Visão geral</button>
-          {!funcionario && <button className={secao === 'commerces' ? 'ativo' : ''} onClick={() => abrirSecao('commerces')}>Comércios</button>}
-          <button className={secao === 'defaults' ? 'ativo' : ''} onClick={() => abrirSecao('defaults')}>Inadimplentes</button>
-          {!funcionario && <button className={secao === 'relatorios' ? 'ativo' : ''} onClick={() => abrirSecao('relatorios')}>Relatórios</button>}
-          {dono && <button className={secao === 'staff' ? 'ativo' : ''} onClick={() => abrirSecao('staff')}>Operadores</button>}
-          {administrador && <button className={secao === 'recovery' ? 'ativo' : ''} onClick={() => abrirSecao('recovery')}>
+          <button data-tour="tour-visao-geral" className={secao === 'overview' ? 'ativo' : ''} onClick={() => abrirSecao('overview')}>Visão geral</button>
+          {!funcionario && <button data-tour="tour-comercios" className={secao === 'commerces' ? 'ativo' : ''} onClick={() => abrirSecao('commerces')}>Comércios</button>}
+          <button data-tour="tour-inadimplentes" className={secao === 'defaults' ? 'ativo' : ''} onClick={() => abrirSecao('defaults')}>Inadimplentes</button>
+          {!funcionario && <button data-tour="tour-relatorios" className={secao === 'relatorios' ? 'ativo' : ''} onClick={() => abrirSecao('relatorios')}>Relatórios</button>}
+          {dono && <button data-tour="tour-operadores" className={secao === 'staff' ? 'ativo' : ''} onClick={() => abrirSecao('staff')}>Operadores</button>}
+          {administrador && <button data-tour="tour-recuperacao" className={secao === 'recovery' ? 'ativo' : ''} onClick={() => abrirSecao('recovery')}>
             Recuperação {quantidadeRecuperacoes > 0 && <span>{quantidadeRecuperacoes}</span>}
           </button>}
-          {administrador && <button className={secao === 'auditoria' ? 'ativo' : ''} onClick={() => abrirSecao('auditoria')}>Logs</button>}
+          {administrador && <button data-tour="tour-logs" className={secao === 'auditoria' ? 'ativo' : ''} onClick={() => abrirSecao('auditoria')}>Logs</button>}
           {secao !== 'defaults' && <button
             type="button"
             className={`alternar-privacidade controle-privacidade-global ${dadosVisiveis ? 'visivel' : ''}`}
@@ -105,6 +107,7 @@ export function CabecalhoPainel({
             </svg>
             {dadosVisiveis ? 'Ocultar dados' : 'Exibir dados'}
           </button>}
+          {iniciarTour && <button type="button" className="botao-tour" onClick={iniciarTour} aria-label="Conhecer os recursos do CredUp" title="Conhecer os recursos">?</button>}
         </nav>
       </div>
     </header>
