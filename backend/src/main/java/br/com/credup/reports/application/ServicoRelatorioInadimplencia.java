@@ -2,6 +2,8 @@ package br.com.credup.reports.application;
 
 import br.com.credup.audit.domain.RegistroAuditoria;
 import br.com.credup.audit.repository.RepositorioRegistroAuditoria;
+import br.com.credup.billing.domain.Assinatura;
+import br.com.credup.billing.domain.StatusAssinatura;
 import br.com.credup.commerce.application.ServicoComercio;
 import br.com.credup.defaults.domain.Divida;
 import br.com.credup.defaults.repository.RepositorioDivida;
@@ -10,6 +12,8 @@ import br.com.credup.shared.domain.*;
 import br.com.credup.shared.exception.ExcecaoApi;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -51,6 +55,7 @@ public class ServicoRelatorioInadimplencia {
         List<Divida> resultado = consultar(
                 dataInicioRegistro,
                 dataFimRegistro,
+                usuario,
                 comercioFiltro,
                 status);
         List<LinhaRelatorio> linhas = resultado.stream().map(this::mapear).toList();
@@ -96,6 +101,7 @@ public class ServicoRelatorioInadimplencia {
     private List<Divida> consultar(
             LocalDate dataInicioRegistro,
             LocalDate dataFimRegistro,
+            Usuario usuario,
             UUID idComercio,
             StatusDivida status) {
         Specification<Divida> especificacao = (root, query, cb) -> {
@@ -113,10 +119,27 @@ public class ServicoRelatorioInadimplencia {
             }
             if (status != null)
                 filtros.add(cb.equal(root.get("status"), status));
+            adicionarFiltroDeAssinaturaAtiva(usuario, root, query, cb, filtros);
             query.orderBy(cb.desc(root.get("dateValue")), cb.asc(root.get("client").get("fullname")));
             return cb.and(filtros.toArray(Predicate[]::new));
         };
         return dividas.findAll(especificacao);
+    }
+
+    /** Impede que gestores ativos consultem, via relatório, registros de gestores inadimplentes. */
+    private void adicionarFiltroDeAssinaturaAtiva(Usuario usuario, Root<Divida> root,
+            jakarta.persistence.criteria.CriteriaQuery<?> query,
+            jakarta.persistence.criteria.CriteriaBuilder cb, List<Predicate> filtros) {
+        if (usuario.getPerfilAcesso() == PerfilAcesso.ADMIN_REDE) return;
+
+        Subquery<UUID> assinaturasAtivas = query.subquery(UUID.class);
+        Root<Assinatura> assinatura = assinaturasAtivas.from(Assinatura.class);
+        assinaturasAtivas.select(assinatura.get("comerciante").get("id"));
+        assinaturasAtivas.where(
+                cb.equal(assinatura.get("status"), StatusAssinatura.ATIVA),
+                cb.isNotNull(assinatura.get("proximaCobranca")),
+                cb.greaterThanOrEqualTo(assinatura.get("proximaCobranca"), Instant.now()));
+        filtros.add(root.get("commerce").get("comerciante").get("id").in(assinaturasAtivas));
     }
 
     private LinhaRelatorio mapear(Divida divida) {

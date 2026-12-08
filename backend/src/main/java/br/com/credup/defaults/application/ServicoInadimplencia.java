@@ -2,6 +2,8 @@ package br.com.credup.defaults.application;
 
 import br.com.credup.audit.domain.RegistroAuditoria;
 import br.com.credup.audit.repository.RepositorioRegistroAuditoria;
+import br.com.credup.billing.domain.Assinatura;
+import br.com.credup.billing.domain.StatusAssinatura;
 import br.com.credup.commerce.application.ServicoComercio;
 import br.com.credup.billing.application.ServicoAssinatura;
 import br.com.credup.defaults.api.DtosInadimplencia.*;
@@ -11,6 +13,8 @@ import br.com.credup.identity.domain.Usuario;
 import br.com.credup.shared.domain.*;
 import br.com.credup.shared.exception.ExcecaoApi;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import jakarta.persistence.EntityManager;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.*;
@@ -20,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.Instant;
 import java.util.*;
 
 @Service
@@ -184,9 +189,30 @@ public class ServicoInadimplencia {
             if (status != null) predicates.add(cb.equal(root.get("status"), status));
             if (minValue != null) predicates.add(cb.greaterThanOrEqualTo(root.get("debtValue"), minValue));
             if (maxValue != null) predicates.add(cb.lessThanOrEqualTo(root.get("debtValue"), maxValue));
+            adicionarFiltroDeAssinaturaAtiva(current, root, query, cb, predicates);
             return cb.and(predicates.toArray(Predicate[]::new));
         };
         return debts.findAll(spec, pageable).map(divida -> map(divida, current));
+    }
+
+    /**
+     * A rede só compartilha registros de gestores com assinatura realmente ativa.
+     * O administrador mantém a visão completa para suporte e auditoria.
+     */
+    private void adicionarFiltroDeAssinaturaAtiva(Usuario current, Root<Divida> root,
+            jakarta.persistence.criteria.CriteriaQuery<?> query,
+            jakarta.persistence.criteria.CriteriaBuilder cb, List<Predicate> predicates) {
+        if (current.getPerfilAcesso() == PerfilAcesso.ADMIN_REDE) return;
+
+        Subquery<UUID> assinaturasAtivas = query.subquery(UUID.class);
+        Root<Assinatura> assinatura = assinaturasAtivas.from(Assinatura.class);
+        assinaturasAtivas.select(assinatura.get("comerciante").get("id"));
+        assinaturasAtivas.where(
+                cb.equal(assinatura.get("status"), StatusAssinatura.ATIVA),
+                cb.isNotNull(assinatura.get("proximaCobranca")),
+                cb.greaterThanOrEqualTo(assinatura.get("proximaCobranca"), Instant.now()));
+
+        predicates.add(root.get("commerce").get("comerciante").get("id").in(assinaturasAtivas));
     }
 
     @Transactional
